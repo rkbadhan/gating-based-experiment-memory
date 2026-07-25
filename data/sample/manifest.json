@@ -1,0 +1,25 @@
+{
+  "seed": 17,
+  "generator": "PersonaStreamGenerator",
+  "llm_used": false,
+  "splits": {
+    "train": {
+      "episodes": 300,
+      "events": 10200,
+      "queries": 4537,
+      "file": "train.jsonl"
+    },
+    "validation": {
+      "episodes": 60,
+      "events": 2040,
+      "queries": 895,
+      "file": "validation.jsonl"
+    },
+    "test": {
+      "episodes": 100,
+      "events": 3400,
+      "queries": 1535,
+      "file": "test.jsonl"
+    }
+  }
+}
