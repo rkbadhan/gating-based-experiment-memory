@@ -1,0 +1,22 @@
+{
+  "capacity": 5,
+  "warmup_sessions": 3,
+  "seed": 17,
+  "lstm_epochs": 40,
+  "lstm_train_loss_first": 2.298241265156725,
+  "lstm_train_loss_last": 2.217343692932967,
+  "lstm_epochs_completed": 12,
+  "lstm_best_epoch": 4,
+  "lstm_validation_cross_entropy": 2.278253380977929,
+  "train_episodes": 240,
+  "validation_episodes": 60,
+  "test_files": [
+    "test_seed_47.jsonl",
+    "test_seed_53.jsonl",
+    "test_seed_59.jsonl"
+  ],
+  "base_rollout_rows": 110000,
+  "dagger_rollout_rows": 90000,
+  "final_training_rows": 150000,
+  "llm_used": false
+}

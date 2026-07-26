@@ -9,7 +9,6 @@ import pandas as pd
 
 from .features import (
     TrainedGate,
-    access_stats,
     discounted_future_utility,
     feature_row,
 )
@@ -22,7 +21,7 @@ class MemoryItem:
     inserted_step: int
     last_access_step: int
     access_count: int = 0
-    strength: float = 1.0
+    last_score: float = 1.0
 
 
 class RetentionPolicy(Protocol):

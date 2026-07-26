@@ -1,0 +1,38 @@
+{
+  "generator": "AdaptivePersonaStreamGenerator",
+  "llm_used": false,
+  "train_seed": 17,
+  "train": {
+    "episodes": 240,
+    "events": 15600,
+    "queries": 7713
+  },
+  "validation": {
+    "episodes": 60,
+    "events": 3900,
+    "queries": 1925
+  },
+  "test_sets": [
+    {
+      "seed": 47,
+      "file": "test_seed_47.jsonl",
+      "episodes": 100,
+      "events": 6500,
+      "queries": 3218
+    },
+    {
+      "seed": 53,
+      "file": "test_seed_53.jsonl",
+      "episodes": 100,
+      "events": 6500,
+      "queries": 3207
+    },
+    {
+      "seed": 59,
+      "file": "test_seed_59.jsonl",
+      "episodes": 100,
+      "events": 6500,
+      "queries": 3213
+    }
+  ]
+}

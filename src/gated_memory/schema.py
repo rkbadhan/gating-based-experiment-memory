@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 
@@ -68,6 +68,7 @@ class Episode:
     seed: int
     events: tuple[MemoryEvent, ...]
     queries: tuple[MemoryQuery, ...]
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -76,6 +77,7 @@ class Episode:
             "seed": self.seed,
             "events": [asdict(event) for event in self.events],
             "queries": [asdict(query) for query in self.queries],
+            "metadata": self.metadata,
         }
 
     @classmethod
@@ -86,5 +88,5 @@ class Episode:
             seed=int(value["seed"]),
             events=tuple(MemoryEvent(**event) for event in value["events"]),
             queries=tuple(MemoryQuery(**query) for query in value["queries"]),
+            metadata=dict(value.get("metadata", {})),
         )
-

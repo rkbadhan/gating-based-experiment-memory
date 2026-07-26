@@ -60,10 +60,12 @@ class BoundedMemory:
         capacity: int,
         policy: RetentionPolicy,
         episode: Episode,
+        warmup_sessions: int = 0,
     ):
         self.capacity = capacity
         self.policy = policy
         self.episode = episode
+        self.warmup_sessions = warmup_sessions
         self.active: list[MemoryItem] = []
         self.archived: list[MemoryItem] = []
         self.archive_log: list[dict[str, object]] = []
@@ -76,7 +78,10 @@ class BoundedMemory:
                 last_access_step=event.step,
             )
         )
-        while len(self.active) > self.capacity:
+        while (
+            event.session_id > self.warmup_sessions
+            and len(self.active) > self.capacity
+        ):
             scores = self.policy.score(
                 self.active,
                 current_step=event.step,
@@ -84,11 +89,11 @@ class BoundedMemory:
                 episode=self.episode,
             )
             for item in self.active:
-                item.strength = scores[item.event.event_id]
+                item.last_score = scores[item.event.event_id]
             victim = min(
                 self.active,
                 key=lambda item: (
-                    item.strength,
+                    item.last_score,
                     item.event.step,
                     item.event.event_id,
                 ),
@@ -102,7 +107,7 @@ class BoundedMemory:
                 {
                     "at_step": event.step,
                     "event_id": victim.event.event_id,
-                    "score": victim.strength,
+                    "score": victim.last_score,
                     "future_useful": future_useful,
                 }
             )
@@ -123,6 +128,8 @@ def _stale_conflict_present(
     active: list[MemoryItem],
     events_by_id: dict[str, MemoryEvent],
 ) -> bool:
+    if not query.question_type.startswith("current_"):
+        return False
     required = events_by_id[query.required_event_id]
     return any(
         item.event.event_id != required.event_id
@@ -130,7 +137,6 @@ def _stale_conflict_present(
         and item.event.relation == required.relation
         and item.event.modality == "factual"
         and item.event.temporal_scope == "persistent"
-        and item.event.step < required.step
         for item in active
     )
 
@@ -203,12 +209,13 @@ def evaluate_policies(
     text_gate: TrainedGate | None = None,
     shuffled_gate: TrainedGate | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    episodes = list(episodes)
     episode_rows: list[dict[str, object]] = []
     for policy_index, policy_name in enumerate(policy_names):
         for episode_index, episode in enumerate(episodes):
             policy = policy_factory(
                 policy_name,
-                seed=seed + 1009 * policy_index + episode_index,
+                seed=seed + 1_000_003 * policy_index + episode_index,
                 structured_gate=structured_gate,
                 text_gate=text_gate,
                 shuffled_gate=shuffled_gate,
@@ -221,6 +228,8 @@ def evaluate_policies(
     for policy_name, group in per_episode.groupby("policy", sort=False):
         total_queries = int(group["query_count"].sum())
         total_successes = int(group["query_successes"].sum())
+        query_group = group[group["query_count"] > 0]
+        archive_group = group[group["archive_count"] > 0]
         summary_rows.append(
             {
                 "policy": policy_name,
@@ -232,13 +241,21 @@ def evaluate_policies(
                 "episode_accuracy_std": group[
                     "source_survival_accuracy"
                 ].std(ddof=0),
-                "stale_conflict_presence_rate": np.average(
-                    group["stale_conflict_presence_rate"],
-                    weights=group["query_count"].clip(lower=1),
+                "stale_conflict_presence_rate": (
+                    np.average(
+                        query_group["stale_conflict_presence_rate"],
+                        weights=query_group["query_count"],
+                    )
+                    if len(query_group)
+                    else np.nan
                 ),
-                "false_archive_rate": np.average(
-                    group["false_archive_rate"],
-                    weights=group["archive_count"].clip(lower=1),
+                "false_archive_rate": (
+                    np.average(
+                        archive_group["false_archive_rate"],
+                        weights=archive_group["archive_count"],
+                    )
+                    if len(archive_group)
+                    else np.nan
                 ),
                 "active_useful_precision": group[
                     "active_useful_precision"

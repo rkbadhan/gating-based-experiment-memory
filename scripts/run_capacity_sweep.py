@@ -33,7 +33,12 @@ def main() -> None:
     structured_gate = TrainedGate.load(
         args.models / "structured_gate.joblib"
     )
-    text_gate = TrainedGate.load(args.models / "text_gate.joblib")
+    text_gate_path = args.models / "text_gate.joblib"
+    text_gate = (
+        TrainedGate.load(text_gate_path)
+        if text_gate_path.exists()
+        else None
+    )
     shuffled_gate = TrainedGate.load(
         args.models / "shuffled_control_gate.joblib"
     )
@@ -44,9 +49,10 @@ def main() -> None:
         "heuristic",
         "learned_shuffled",
         "learned_structured",
-        "learned_text",
-        "oracle",
     ]
+    if text_gate is not None:
+        policy_names.append("learned_text")
+    policy_names.append("oracle")
     summaries: list[pd.DataFrame] = []
     for capacity in args.capacities:
         _, summary = evaluate_policies(

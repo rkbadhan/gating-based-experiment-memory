@@ -99,3 +99,49 @@ temporal scope. The later text-only experiment removes those semantic fields.
 4. Joint gate controller.
 5. Streaming LoCoMo/LongMemEval adapter.
 6. Cross-domain transfer to incident or coding-agent memory.
+
+## Adaptive-utility extension (V2)
+
+V1 intentionally made utility easy to learn from visible semantic tags. V2
+tests the harder claim that a controller can infer retention utility from
+behavior.
+
+Each persona has three high-demand relations. Questions are sampled mostly
+from those relations, then the hidden profile changes once between sessions 6
+and 8. The controller never receives either profile. It can observe only
+questions that have already occurred.
+
+Every durable relation is neutrally refreshed in sessions 4 and 9. The first
+three sessions are an observation warm-up before enforcing the five-slot
+budget. These controls make adaptation possible without leaking demand through
+mention frequency.
+
+### V2 ablations
+
+- `adaptive_static`: visible event and bounded-memory state only.
+- `adaptive_history`: static features plus prior query counts, shares, EMAs,
+  recency, and momentum.
+- `adaptive_lstm`: history features plus the relation-demand probability from a
+  small LSTM trained on prior session query distributions.
+
+The LSTM hidden coordinates are not passed to the downstream MLP. Its recurrent
+state is used internally to produce one demand probability per relation,
+reducing small-data overfitting and making the ablation interpretable.
+
+### V2 training and evaluation
+
+Training rows come from bounded rollouts under random, LRU, heuristic, and
+provisional learned policies. This removes V1's mismatch between unbounded
+training history and bounded deployed memory.
+
+The final evaluation uses 240 training personas, 60 validation personas, and
+100 test personas for each of three untouched generation seeds. Report:
+
+- aggregate source survival with episode-bootstrap intervals;
+- paired bootstrap differences between policies;
+- per-seed replication;
+- query-delay bins;
+- current-user, long-delay, pre-shift, and post-shift slices.
+
+Development-only runs used separate small datasets. Test seeds 47, 53, and 59
+were generated only after the procedure was fixed.
